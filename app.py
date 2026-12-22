@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # ==============================================================================
-#  MUHITH — Master Web System & Core Automation
-#  Brand: MUHITH | Mode: Battle Royale (BR Rank Glory) | Architecture: AIOHTTP Web
+#  MOHIT — Master Web System & Core Automation
+#  Brand: MOHIT | Mode: Battle Royale (BR Rank Glory) | Architecture: AIOHTTP Web
 # ==============================================================================
 
 import asyncio
@@ -51,7 +51,7 @@ from protobuf_decoder.protobuf_decoder import Parser
 
 def _rifat_nick(uid_str):
     sup = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
-    return "MUHITH" + str(uid_str)[-7:].translate(sup)
+    return "MOHIT" + str(uid_str)[-7:].translate(sup)
 
 # === inline protobuf_patch ===
 import sys, types as _types
@@ -2295,9 +2295,9 @@ _mod_guest_generator = _itypes.ModuleType('guest_generator')
 _mod_guest_generator.__file__ = os.path.join(os.path.dirname(os.path.abspath(sys.argv[0])), 'guest_generator.py')
 exec(compile('''# -*- coding: utf-8 -*-
 """
-MUHITH — Non-Active & Fast Guest Account Generator
+MOHIT — Non-Active & Fast Guest Account Generator
 Integrated from Guest Generator reference for RG Web System.
-Default: 4 accounts, MUHITH prefix, Non-Active mode.
+Default: 4 accounts, MOHIT prefix, Non-Active mode.
 """
 
 import hmac
@@ -2356,8 +2356,8 @@ class Config:
     }
 
     BRAND = "RG"
-    PASSWORD_PREFIX = "MUHITH"
-    NICK_PREFIX = "MUHITH"
+    PASSWORD_PREFIX = "MOHIT"
+    NICK_PREFIX = "MOHIT"
 
 
 # Regional IP pools for authentic MajorLogin registration
@@ -2537,8 +2537,8 @@ def _save_device_entry(uid_key: str, device_id: str, client_ip: str, dev_tuple: 
         pass
 
 
-def generate_random_name(prefix: str = "MUHITH") -> str:
-    clean_pfx = (prefix or "MUHITH").strip().rstrip("_")
+def generate_random_name(prefix: str = "MOHIT") -> str:
+    clean_pfx = (prefix or "MOHIT").strip().rstrip("_")
     sup = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
     suffix = "".join([str(__import__("random").randint(0,9)) for _ in range(7)]).translate(sup)
     return f"{clean_pfx}{suffix}"
@@ -2947,7 +2947,7 @@ class AccountGenerator:
     def create_one(
         cls,
         region: str = "BD",
-        prefix: str = "MUHITH",
+        prefix: str = "MOHIT",
         session: Optional[requests.Session] = None,
         custom_password: Optional[str] = None,
         output_filename: Optional[str] = None,
@@ -3185,12 +3185,12 @@ class AccountGenerator:
         cls,
         count: int = 4,
         region: str = "BD",
-        prefix: str = "MUHITH",
+        prefix: str = "MOHIT",
         active_mode: bool = True,
         callback=None,
     ) -> List[Dict[str, Any]]:
         """
-        Generate multiple accounts (Default: 4 accounts, MUHITH prefix, Active mode).
+        Generate multiple accounts (Default: 4 accounts, MOHIT prefix, Active mode).
         """
         results: List[Dict[str, Any]] = []
         if callback:
@@ -3221,11 +3221,11 @@ class AccountGenerator:
 
 if __name__ == "__main__":
     print("=" * 60)
-    print("  MUHITH — GUEST ACCOUNT GENERATOR")
+    print("  MOHIT — GUEST ACCOUNT GENERATOR")
     print("=" * 60)
     def _print_cb(msg):
         print(f"[*] {msg}")
-    res = AccountGenerator.generate_batch(count=4, region="BD", prefix="MUHITH", callback=_print_cb)
+    res = AccountGenerator.generate_batch(count=4, region="BD", prefix="MOHIT", callback=_print_cb)
     print(f"\\nCompleted! Generated {len(res)} accounts.")
     for r in res:
         print(f"UID: {r['uid']} | Password: {r['password']} | Name: {r['name']}")
@@ -3329,19 +3329,19 @@ def print_colored(text: str, color: str = Colors.WHITE):
 
 
 def print_success(text: str):
-    print_colored(f"[MUHITH ✓] {text}", Colors.GREEN)
+    print_colored(f"[MOHIT ✓] {text}", Colors.GREEN)
 
 
 def print_error(text: str):
-    print_colored(f"[MUHITH ✗] {text}", Colors.RED)
+    print_colored(f"[MOHIT ✗] {text}", Colors.RED)
 
 
 def print_warning(text: str):
-    print_colored(f"[MUHITH !] {text}", Colors.YELLOW)
+    print_colored(f"[MOHIT !] {text}", Colors.YELLOW)
 
 
 def print_info(text: str):
-    print_colored(f"[MUHITH i] {text}", Colors.CYAN)
+    print_colored(f"[MOHIT i] {text}", Colors.CYAN)
 
 
 # ==================== BOT STATE ====================
@@ -5159,7 +5159,7 @@ async def account_loop_guest(uid: str, password: str, region_override: Optional[
 
 
 # ==================== FOUR-ACCOUNT SQUAD CREATION ====================
-async def create_four_accounts(region: str, clan_id: str, count: int = 4, password_prefix: str = "MUHITH", owner_username: Optional[str] = None, launch_id: Optional[str] = None):
+async def create_four_accounts(region: str, clan_id: str, count: int = 4, password_prefix: str = "MOHIT", owner_username: Optional[str] = None, launch_id: Optional[str] = None):
     bot_state.creating = True
     bot_state.create_progress = []
     bot_state.create_meta = {
@@ -5190,7 +5190,7 @@ async def create_four_accounts(region: str, clan_id: str, count: int = 4, passwo
         bot_state.log(s, "info")
 
     try:
-        _prog(f"🚀 [MUHITH GENERATOR] Initializing Active Guest Generation ({count} bots, Region: {region})...")
+        _prog(f"🚀 [MOHIT GENERATOR] Initializing Active Guest Generation ({count} bots, Region: {region})...")
         bot_state.create_meta["step"] = 2
         bot_state.create_meta["stage_text"] = f"Generating accounts · 0 of {count}"
         loop = asyncio.get_running_loop()
@@ -5201,7 +5201,7 @@ async def create_four_accounts(region: str, clan_id: str, count: int = 4, passwo
             lambda: AccountGenerator.generate_batch(
                 count=count,
                 region=region,
-                prefix="MUHITH",
+                prefix="MOHIT",
                 active_mode=True,
                 callback=_prog
             )
@@ -5361,7 +5361,7 @@ async def serve_admin(request):
 
 
 async def api_ping(request):
-    return aiohttp.web.json_response({"pong": True, "app": "MUHITH", "version": "OB55"})
+    return aiohttp.web.json_response({"pong": True, "app": "MOHIT", "version": "OB55"})
 
 
 async def api_stats(request):
@@ -5469,7 +5469,7 @@ async def api_create_team(request):
         if bot_state.creating:
             return aiohttp.web.json_response({"ok": False, "error": "Creation already in progress"})
         count = max(1, min(4, count))
-        asyncio.create_task(create_four_accounts(region, clan_id, count, "MUHITH"))
+        asyncio.create_task(create_four_accounts(region, clan_id, count, "MOHIT"))
         return aiohttp.web.json_response({"ok": True, "msg": f"Creating {count} RG bots for {region}..."})
     except Exception as e:
         return aiohttp.web.json_response({"ok": False, "error": str(e)})
@@ -5705,7 +5705,7 @@ async def api_start_guild(request):
         "at": time.time()
     })
     save_users(users)
-    asyncio.create_task(create_four_accounts(region, guild_id, count, "MUHITH", owner_username=s["username"], launch_id=launch_id))
+    asyncio.create_task(create_four_accounts(region, guild_id, count, "MOHIT", owner_username=s["username"], launch_id=launch_id))
     return aiohttp.web.json_response({"ok": True, "credits_left": u["credits"]})
 
 
