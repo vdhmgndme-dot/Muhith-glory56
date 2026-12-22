@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>MOHIT — Panel</title>
+<title>MSG — Panel</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
 <style>
@@ -714,8 +714,8 @@ button.dtl-btn.accent{background:rgba(255,30,60,.12)!important;border-color:rgba
 <!-- Topbar -->
 <div class="topbar">
     <div class="tb-left">
-        <div class="tb-logo"><img src="/assets/muhith_logo.jpg" alt="MOHIT" style="width:100%;height:100%;object-fit:cover;border-radius:10px"></div>
-        <div class="tb-brand">MOHIT</div>
+        <div class="tb-logo"><img src="/assets/muhith_logo.jpg" alt="MSG" style="width:100%;height:100%;object-fit:cover;border-radius:10px"></div>
+        <div class="tb-brand">MSG</div>
         <div class="tb-pill pro-badge" aria-label="PRO badge"><i class="fa-solid fa-crown pro-mark" aria-hidden="true"></i><span>PRO</span></div>
     </div>
     <div class="tb-right">
@@ -1971,7 +1971,7 @@ async function copySquadValue(button){
 
 function downloadSquadInfo(){
     if(!currentSquadExport||!currentSquadExport.bots.length){toast("No squad data to download","error");return;}
-    const lines=["MOHIT — SQUAD INFO","Guild ID: "+currentSquadExport.clanId,"",...currentSquadExport.bots.flatMap((bot,index)=>[
+    const lines=["MSG — SQUAD INFO","Guild ID: "+currentSquadExport.clanId,"",...currentSquadExport.bots.flatMap((bot,index)=>[
         "BOT "+(index+1),
         "Name: "+bot.nickname,
         "Level: "+bot.level,
