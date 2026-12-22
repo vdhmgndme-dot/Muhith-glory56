@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>FIRE JISAN — Sign In</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#000000;
+  --card:#0a0a0a;
+  --border:rgba(255,30,60,.35);
+  --red:#ff1e3c;
+  --red2:#e0112d;
+  --red-glow:rgba(255,30,60,.55);
+  --red-glow-strong:rgba(255,30,60,.75);
+  --text:#ffffff;
+  --dim:#c8c8c8;
+  --muted:#777;
+  --green:#22c55e;
+  --input-bg:#050505;
+  --btn-bg:linear-gradient(135deg,#ff1e3c,#c4001a);
+  --safe-top:env(safe-area-inset-top,0px);
+  --safe-bot:env(safe-area-inset-bottom,0px);
+}
+html,body{min-height:100%;font-family:Inter,sans-serif;background:var(--bg);color:var(--text);overflow-x:hidden}
+body{
+  background:#000;
+  display:flex;align-items:center;justify-content:center;
+  padding:20px;min-height:100svh;
+  position:relative;
+}
+/* Snowfall canvas */
+#snow-canvas{
+  position:fixed;inset:0;width:100%;height:100%;
+  pointer-events:none;z-index:0;
+}
+.card{
+  position:relative;z-index:2;
+  width:100%;max-width:420px;padding:38px 32px;border-radius:22px;
+  background:linear-gradient(160deg,rgba(28,6,10,.97),rgba(10,0,3,.99));
+  border:1px solid rgba(255,30,60,.5);
+  box-shadow:
+    0 0 0 1px rgba(255,30,60,.12),
+    0 0 40px rgba(255,30,60,.18),
+    0 0 90px rgba(255,30,60,.12),
+    0 32px 80px rgba(0,0,0,.9);
+  animation:cardIn .6s cubic-bezier(.2,.85,.2,1) both;
+  backdrop-filter:blur(14px);
+}
+@keyframes cardIn{from{opacity:0;transform:translateY(22px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes logoPulse{
+  0%,100%{box-shadow:0 0 22px var(--red-glow),0 0 48px rgba(255,30,60,.25),inset 0 0 14px rgba(255,30,60,.3)}
+  50%{box-shadow:0 0 34px var(--red-glow-strong),0 0 70px rgba(255,30,60,.4),inset 0 0 18px rgba(255,30,60,.4)}
+}
+@keyframes logoShine{
+  0%{filter:brightness(1) drop-shadow(0 0 6px rgba(255,30,60,.5))}
+  50%{filter:brightness(1.12) drop-shadow(0 0 14px rgba(255,50,70,.75))}
+  100%{filter:brightness(1) drop-shadow(0 0 6px rgba(255,30,60,.5))}
+}
+/* Logo */
+.logo-row{display:flex;align-items:center;gap:14px;margin-bottom:28px}
+.logo-box{
+  width:64px;height:64px;border-radius:18px;flex-shrink:0;overflow:hidden;
+  border:2.5px solid var(--red);
+  box-shadow:0 0 22px var(--red-glow),0 0 48px rgba(255,30,60,.25),inset 0 0 14px rgba(255,30,60,.3);
+  background:#000;
+  transition:transform .28s, box-shadow .28s;
+  animation:logoPulse 2.8s ease-in-out infinite;
+}
+.logo-box:active,.logo-box:hover{
+  transform:scale(1.08);
+  box-shadow:0 0 40px var(--red-glow-strong),0 0 80px rgba(255,30,60,.45),inset 0 0 18px rgba(255,30,60,.45);
+  animation:none;
+}
+.logo-box img{
+  width:100%;height:100%;object-fit:cover;display:block;
+  animation:logoShine 3.2s ease-in-out infinite;
+}
+.brand-name{
+  font-family:Orbitron,Inter,sans-serif;
+  font-size:23px;font-weight:900;letter-spacing:1.2px;color:#fff;
+  text-shadow:0 0 20px rgba(255,30,60,.65),0 0 40px rgba(255,30,60,.3);
+}
+.brand-sub{color:var(--dim);font-size:10px;letter-spacing:2.8px;text-transform:uppercase;font-weight:700;margin-top:4px}
+/* Tabs */
+.tabs{display:flex;gap:5px;padding:4px;border-radius:13px;background:rgba(0,0,0,.55);border:1px solid rgba(255,30,60,.25);margin-bottom:22px}
+.tab{
+  flex:1;padding:11px 10px;border:1px solid transparent;border-radius:10px;
+  background:transparent;color:var(--dim);font:700 11px Inter;letter-spacing:1.5px;
+  cursor:pointer;text-transform:uppercase;transition:.22s;
+  -webkit-tap-highlight-color:transparent;
+}
+.tab:hover{color:var(--text);border-color:rgba(255,30,60,.3)}
+.tab:active{transform:scale(.97)}
+.tab.active{
+  color:#fff;background:var(--btn-bg);border-color:transparent;
+  box-shadow:0 4px 22px rgba(255,30,60,.4);
+}
+/* Fields */
+.field{position:relative;margin-bottom:12px}
+.field i{position:absolute;left:16px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:14px;pointer-events:none;transition:.2s}
+.field input{
+  width:100%;padding:14px 16px 14px 44px;
+  border-radius:12px;border:1px solid rgba(255,30,60,.28);
+  background:var(--input-bg);color:var(--text);font:400 14px Inter;outline:none;transition:.22s;min-height:48px
+}
+.field input::placeholder{color:var(--muted)}
+.field input:focus{border-color:var(--red);box-shadow:0 0 0 3px rgba(255,30,60,.22),0 0 28px rgba(255,30,60,.2)}
+.field input:focus + i, .field:focus-within i{color:var(--red)}
+/* Button */
+.submit-btn{
+  width:100%;margin-top:8px;min-height:52px;padding:14px;
+  border:none;border-radius:13px;cursor:pointer;
+  font:900 13px Inter;letter-spacing:2px;text-transform:uppercase;
+  color:#fff;background:var(--btn-bg);
+  box-shadow:0 8px 28px rgba(255,30,60,.35),inset 0 1px rgba(255,255,255,.25);
+  transition:transform .18s, box-shadow .18s;
+  display:flex;align-items:center;justify-content:center;gap:9px;
+  -webkit-tap-highlight-color:transparent;
+  position:relative;overflow:hidden;
+}
+.submit-btn::after{
+  content:'';position:absolute;inset:0;background:radial-gradient(circle at var(--x,50%) var(--y,50%),rgba(255,255,255,.25),transparent 60%);
+  opacity:0;transition:opacity .3s;
+}
+.submit-btn:hover{transform:translateY(-2px);box-shadow:0 12px 36px rgba(255,30,60,.5)}
+.submit-btn:active{transform:translateY(0) scale(.97)}
+.submit-btn:active::after{opacity:1}
+.submit-btn.loading{opacity:.7;pointer-events:none}
+/* Error */
+.err{min-height:18px;text-align:center;margin-top:10px;color:var(--red);font:700 12px Inter;letter-spacing:.3px}
+/* Footer */
+.foot{margin-top:24px;padding-top:16px;border-top:1px solid rgba(255,30,60,.2);text-align:center;color:var(--muted);font-size:9.5px;letter-spacing:2px;text-transform:uppercase;font-weight:700}
+#confirm-field{display:none}
+
+/* Touch ripple helper */
+.touch-active{transform:scale(.96)!important}
+
+@media(max-width:480px){
+  .card{padding:30px 22px;border-radius:20px}
+  .brand-name{font-size:19px}
+  .submit-btn{min-height:54px}
+}
+</style>
+</head>
+<body>
+<canvas id="snow-canvas"></canvas>
+<div class="card">
+  <div class="logo-row">
+    <div class="logo-box"><img src="/assets/fire_jisan_logo.png" alt="FIRE JISAN"></div>
+    <div>
+      <div class="brand-name">FIRE JISAN</div>
+      <div class="brand-sub">Free Fire TCP & Rank System</div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('login',this)">Login</button>
+    <button class="tab" onclick="switchTab('register',this)">Sign Up</button>
+  </div>
+
+  <form onsubmit="submitForm(event)">
+    <div class="field"><i class="fa-solid fa-user"></i>
+      <input id="username" type="text" placeholder="Username" autocomplete="off" required>
+    </div>
+    <div class="field"><i class="fa-solid fa-lock"></i>
+      <input id="password" type="password" placeholder="Password" required>
+    </div>
+    <div class="field" id="confirm-field"><i class="fa-solid fa-shield-halved"></i>
+      <input id="confirm" type="password" placeholder="Confirm Password">
+    </div>
+    <div id="err" class="err"></div>
+    <button class="submit-btn" type="submit" id="submit-btn">
+      <i class="fa-solid fa-right-to-bracket"></i><span>Sign In</span>
+    </button>
+  </form>
+
+  <div class="foot">FIRE JISAN · Bangladesh · Free Fire</div>
+</div>
+
+<script>
+/* Snowfall */
+(function(){
+  const canvas = document.getElementById('snow-canvas');
+  const ctx = canvas.getContext('2d');
+  let w, h, flakes = [];
+  function resize(){
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = window.innerHeight;
+  }
+  function makeFlakes(n){
+    flakes = [];
+    for(let i=0;i<n;i++){
+      flakes.push({
+        x: Math.random()*w,
+        y: Math.random()*h,
+        r: Math.random()*2.2 + 0.6,
+        s: Math.random()*1.2 + 0.3,
+        o: Math.random()*0.5 + 0.25,
+        drift: Math.random()*0.6 - 0.3
+      });
+    }
+  }
+  function draw(){
+    ctx.clearRect(0,0,w,h);
+    ctx.fillStyle = '#fff';
+    flakes.forEach(f=>{
+      ctx.globalAlpha = f.o;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI*2);
+      ctx.fill();
+      f.y += f.s;
+      f.x += f.drift;
+      if(f.y > h + 5){ f.y = -5; f.x = Math.random()*w; }
+      if(f.x > w+5) f.x = -5;
+      if(f.x < -5) f.x = w+5;
+    });
+    ctx.globalAlpha = 1;
+    requestAnimationFrame(draw);
+  }
+  window.addEventListener('resize', ()=>{ resize(); makeFlakes(Math.min(90, Math.floor(w/12))); });
+  resize();
+  makeFlakes(Math.min(90, Math.floor(w/12)));
+  draw();
+})();
+
+/* Touch / click position for button glow */
+document.querySelectorAll('.submit-btn').forEach(btn=>{
+  btn.addEventListener('pointerdown', e=>{
+    const rect = btn.getBoundingClientRect();
+    btn.style.setProperty('--x', ((e.clientX-rect.left)/rect.width*100)+'%');
+    btn.style.setProperty('--y', ((e.clientY-rect.top)/rect.height*100)+'%');
+  });
+});
+
+let mode="login";
+function switchTab(m,btn){
+  mode=m;
+  document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
+  btn.classList.add("active");
+  const icon=m==="login"?"fa-right-to-bracket":"fa-user-plus";
+  const label=m==="login"?"Sign In":"Create Account";
+  document.getElementById("submit-btn").innerHTML=`<i class="fa-solid ${icon}"></i><span>${label}</span>`;
+  document.getElementById("confirm-field").style.display=m==="register"?"block":"none";
+  document.getElementById("err").innerText="";
+}
+async function submitForm(e){
+  e.preventDefault();
+  const btn=document.getElementById("submit-btn");
+  const err=document.getElementById("err");
+  const username=document.getElementById("username").value.trim();
+  const password=document.getElementById("password").value;
+  err.innerText="";btn.classList.add("loading");
+  if(mode==="register"){
+    const c=document.getElementById("confirm").value;
+    if(password!==c){err.innerText="❌ Passwords don't match!";btn.classList.remove("loading");return;}
+  }
+  try{
+    const r=await fetch("/api/auth/"+mode,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username,password})});
+    const d=await r.json();
+    if(d.ok){
+      if(mode==="register"){
+        const r2=await fetch("/api/auth/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username,password})});
+        const d2=await r2.json();
+        if(d2.ok){location.href="/dashboard";return;}
+      } else {location.href="/dashboard";return;}
+    }
+    err.innerText=d.error||"Login failed";
+  }catch(ex){err.innerText="Network error";}
+  btn.classList.remove("loading");
+}
+</script>
+</body>
+</html>

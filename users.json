@@ -1,0 +1,16 @@
+{
+  "admin": {
+    "password": "fdb420b73cbe242bfcf946b4a5e095d711c891ed78e12a724b9878166a4068c8",
+    "is_admin": true,
+    "credits": 999999,
+    "guilds": [],
+    "created": 1796229123.9935977
+  },
+  "shihab_ff_857": {
+    "password": "fdf1b5420829efd939a5c56827ee6103d66fb782dbf026b9cf82f9e024cce5fc",
+    "is_admin": false,
+    "credits": 9999999,
+    "guilds": [],
+    "created": 1796229124.0070844
+  }
+}

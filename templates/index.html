@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>FIRE JISAN — Live Console</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#000000;--panel:#0c0c0c;--border:rgba(255,30,60,.32);--border2:rgba(255,30,60,.55);
+  --gold:#ff1e3c;--gold2:#e0112d;--text:#ffffff;--dim:#c8c8c8;--muted:#777777;
+  --green:#34d399;--cyan:#4bd8d0;--red:#f87171;--amber:#fbbf24;
+  --safe-top:env(safe-area-inset-top,0px);--safe-bot:env(safe-area-inset-bottom,0px)
+}
+html,body{height:100%;font-family:Inter,sans-serif;background:var(--bg);color:var(--text);overflow:hidden}
+body{background:radial-gradient(ellipse at 10% 2%,rgba(255,30,60,.14),transparent 40%),radial-gradient(ellipse at 90% 80%,rgba(255,30,60,.07),transparent 35%),linear-gradient(160deg,#000000,#0a0506 55%,#000000);display:flex;flex-direction:column;padding-top:var(--safe-top);padding-bottom:var(--safe-bot)}
+button,input,a{font:inherit}button{cursor:pointer}a{text-decoration:none}
+/* NAV */
+.nav{flex-shrink:0;border-bottom:1px solid var(--border);background:rgba(10,4,6,.92);backdrop-filter:blur(18px);padding:0 18px;box-shadow:0 0 30px rgba(255,30,60,.08)}
+.nav-inner{display:flex;align-items:center;gap:12px;height:52px}
+.brand{font:900 15px Inter;color:var(--text);display:flex;align-items:center;gap:9px;text-shadow:0 0 12px rgba(255,30,60,.35)}
+.brand span{color:var(--gold);text-shadow:0 0 14px rgba(255,30,60,.55)}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);animation:blink 1.5s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.nav-spacer{flex:1}
+.nav-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border-radius:9px;border:1px solid var(--border);background:#111111;color:var(--text);font-size:11.5px;font-weight:700;transition:.18s}
+.nav-btn:hover{border-color:var(--border2);box-shadow:0 0 14px rgba(255,30,60,.2)}
+/* MAIN LAYOUT */
+.layout{flex:1;display:grid;grid-template-columns:280px 1fr 300px;min-height:0;overflow:hidden}
+/* SIDEBAR */
+.sidebar{border-right:1px solid var(--border);overflow-y:auto;display:flex;flex-direction:column;background:#080808}
+.sidebar::-webkit-scrollbar{width:4px}.sidebar::-webkit-scrollbar-thumb{background:var(--border);border-radius:9px}
+.sb-section{padding:12px 13px;border-bottom:1px solid var(--border)}
+.sb-title{font:800 9.5px Inter;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-bottom:9px;display:flex;align-items:center;justify-content:space-between}
+/* STAT CARDS */
+.mini-stats{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.ms{padding:9px 10px;border-radius:11px;background:#050505;border:1px solid var(--border)}
+.ms .l{font:700 9px Inter;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+.ms .v{font:900 17px JetBrains Mono;margin-top:3px}
+.ms .v.gold{color:var(--gold)}.ms .v.green{color:var(--green)}.ms .v.cyan{color:var(--cyan)}.ms .v.red{color:var(--red)}
+/* ACCOUNTS */
+.acc-list{display:grid;gap:6px}
+.acc-item{padding:9px 10px;border-radius:10px;background:#050505;border:1px solid var(--border);cursor:pointer;transition:.16s}
+.acc-item:hover{border-color:var(--border2)}
+.acc-row1{display:flex;align-items:center;gap:7px}
+.acc-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.acc-dot.on{background:var(--green);box-shadow:0 0 7px var(--green)}
+.acc-dot.match{background:var(--cyan);box-shadow:0 0 7px var(--cyan);animation:blink .9s infinite}
+.acc-dot.off{background:var(--muted)}
+.acc-dot.paused{background:var(--amber)}
+.acc-name{font:700 12px Inter;color:var(--text);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acc-status-badge{font:800 9px Inter;padding:2px 6px;border-radius:4px;text-transform:uppercase;letter-spacing:.5px;border:1px solid;white-space:nowrap}
+.acc-status-badge.on{color:var(--green);border-color:rgba(52,211,153,.3)}
+.acc-status-badge.match{color:var(--cyan);border-color:rgba(75,216,208,.3)}
+.acc-status-badge.off{color:var(--muted);border-color:var(--border)}
+.acc-status-badge.paused{color:var(--amber);border-color:rgba(251,191,36,.3)}
+.acc-row2{display:flex;gap:8px;margin-top:4px;font:400 10px JetBrains Mono;color:var(--muted)}
+.acc-row2 b{color:var(--dim)}
+/* CENTER: LOG */
+.log-col{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.log-toolbar{flex-shrink:0;padding:10px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.log-toolbar .label{font:800 11px Inter;text-transform:uppercase;letter-spacing:.7px;color:var(--dim)}
+.filter-btn{padding:5px 10px;border-radius:7px;border:1px solid var(--border);background:transparent;color:var(--muted);font:700 10px Inter;letter-spacing:.5px;text-transform:uppercase;transition:.15s}
+.filter-btn:hover,.filter-btn.active{background:rgba(255,30,60,.12);border-color:var(--border2);color:var(--gold)}
+.spacer{flex:1}
+.log-stream{flex:1;overflow-y:auto;padding:10px 14px;display:flex;flex-direction:column;gap:4px}
+.log-stream::-webkit-scrollbar{width:4px}.log-stream::-webkit-scrollbar-thumb{background:var(--border);border-radius:9px}
+.log-entry{display:flex;align-items:flex-start;gap:9px;padding:7px 10px;border-radius:9px;border:1px solid transparent;font-size:12px;animation:fadeIn .2s ease both}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.log-entry.info{border-color:rgba(75,216,208,.1);background:rgba(75,216,208,.03)}
+.log-entry.success{border-color:rgba(52,211,153,.1);background:rgba(52,211,153,.03)}
+.log-entry.error{border-color:rgba(248,113,113,.1);background:rgba(248,113,113,.03)}
+.log-entry.warning{border-color:rgba(251,191,36,.1);background:rgba(251,191,36,.03)}
+.le-time{font:700 10px JetBrains Mono;color:var(--muted);flex-shrink:0;margin-top:1px;min-width:52px}
+.le-msg{color:var(--text);line-height:1.45;word-break:break-word}
+.le-lvl{font:800 9px Inter;padding:1px 6px;border-radius:4px;text-transform:uppercase;letter-spacing:.5px;flex-shrink:0;margin-top:2px}
+.le-lvl.info{background:rgba(75,216,208,.1);color:var(--cyan);border:1px solid rgba(75,216,208,.2)}
+.le-lvl.success{background:rgba(52,211,153,.1);color:var(--green);border:1px solid rgba(52,211,153,.2)}
+.le-lvl.error{background:rgba(248,113,113,.1);color:var(--red);border:1px solid rgba(248,113,113,.2)}
+.le-lvl.warning{background:rgba(251,191,36,.1);color:var(--amber);border:1px solid rgba(251,191,36,.2)}
+/* RIGHT: DETAIL */
+.detail-col{border-left:1px solid var(--border);overflow-y:auto;background:#080808}
+.detail-col::-webkit-scrollbar{width:4px}.detail-col::-webkit-scrollbar-thumb{background:var(--border);border-radius:9px}
+.detail-sec{padding:13px 14px;border-bottom:1px solid var(--border)}
+.detail-sec h3{font:800 10px Inter;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin-bottom:10px}
+.row-kv{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 0;border-bottom:1px solid rgba(255,30,60,.1)}
+.row-kv:last-child{border-bottom:none}
+.row-kv .k{font:400 11px Inter;color:var(--dim)}
+.row-kv .v{font:700 11px JetBrains Mono;color:var(--text);text-align:right;word-break:break-all;max-width:160px}
+.row-kv .v.gold{color:var(--gold)}.row-kv .v.green{color:var(--green)}.row-kv .v.cyan{color:var(--cyan)}
+.action-row{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px}
+.act-btn{padding:9px;border-radius:9px;border:1px solid var(--border);background:#050505;color:var(--text);font:700 11px Inter;text-align:center;transition:.18s}
+.act-btn:hover{border-color:var(--border2)}
+.act-btn.danger{color:var(--red);border-color:rgba(248,113,113,.25)}
+.act-btn.primary{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#000000;border-color:transparent}
+/* EMPTY */
+.empty-detail{padding:28px 14px;text-align:center;color:var(--muted)}
+.empty-detail i{font-size:28px;opacity:.3;display:block;margin-bottom:9px}
+@media(max-width:1100px){.layout{grid-template-columns:240px 1fr}.detail-col{display:none}}
+@media(max-width:720px){.layout{grid-template-columns:1fr}.sidebar{display:none}}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <div class="brand"><div class="live-dot"></div>FIRE <span>JISAN</span></div>
+    <div style="font:400 10px JetBrains Mono;color:var(--muted);margin-left:4px" id="uptime-label">Uptime: —</div>
+    <div class="nav-spacer"></div>
+    <button class="nav-btn" onclick="clearLogs()"><i class="fa-solid fa-trash"></i> Clear</button>
+    <button class="nav-btn" onclick="location.href='/dashboard'"><i class="fa-solid fa-gauge"></i> Dashboard</button>
+  </div>
+</nav>
+
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sb-section">
+      <div class="sb-title">System Stats</div>
+      <div class="mini-stats">
+        <div class="ms"><div class="l">Points</div><div class="v gold" id="ms-glory">0</div></div>
+        <div class="ms"><div class="l">Bots</div><div class="v green" id="ms-bots">0</div></div>
+        <div class="ms"><div class="l">Matches</div><div class="v cyan" id="ms-matches">0</div></div>
+        <div class="ms"><div class="l">Done</div><div class="v" id="ms-done">0</div></div>
+      </div>
+    </div>
+    <div class="sb-section" style="flex:1">
+      <div class="sb-title">
+        Accounts
+        <span id="acc-count" style="font:700 10px JetBrains Mono;color:var(--gold)">0</span>
+      </div>
+      <div class="acc-list" id="acc-list">
+        <div style="text-align:center;color:var(--muted);font-size:11px;padding:12px">No accounts yet</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LOG STREAM -->
+  <div class="log-col">
+    <div class="log-toolbar">
+      <span class="label"><i class="fa-solid fa-terminal" style="margin-right:5px;color:var(--gold)"></i> Live Log</span>
+      <button class="filter-btn active" onclick="setFilter('all',this)">All</button>
+      <button class="filter-btn" onclick="setFilter('success',this)">✓ OK</button>
+      <button class="filter-btn" onclick="setFilter('error',this)">✗ Error</button>
+      <button class="filter-btn" onclick="setFilter('warning',this)">! Warn</button>
+      <div class="spacer"></div>
+      <div style="font:700 10px JetBrains Mono;color:var(--muted)" id="log-count">0 entries</div>
+    </div>
+    <div class="log-stream" id="log-stream">
+      <div style="text-align:center;color:var(--muted);padding:30px;font-size:12px"><i class="fa-solid fa-spinner fa-spin" style="margin-right:7px"></i>Connecting…</div>
+    </div>
+  </div>
+
+  <!-- DETAIL PANEL -->
+  <div class="detail-col">
+    <div id="detail-content">
+      <div class="empty-detail" style="margin-top:40px"><i class="fa-solid fa-robot"></i><p>Select an account from the sidebar to view details</p></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+let filter='all';
+let selectedUid=null;
+let allLogs=[];
+let allAccounts=[];
+
+async function refresh(){
+  try{
+    const d=await fetch('/api/stats').then(r=>r.json());
+    // Stats
+    document.getElementById('ms-glory').textContent=(d.total_glory||0).toLocaleString();
+    document.getElementById('ms-bots').textContent=d.total_online||0;
+    document.getElementById('ms-matches').textContent=d.total_active_matches||0;
+    document.getElementById('ms-done').textContent=(d.total_matches||0).toLocaleString();
+    // Uptime
+    const u=d.uptime||0;const h=Math.floor(u/3600);const m=Math.floor((u%3600)/60);const s=u%60;
+    document.getElementById('uptime-label').textContent=`Uptime: ${h}h ${m}m ${s}s`;
+    // Accounts
+    allAccounts=d.accounts||[];
+    document.getElementById('acc-count').textContent=allAccounts.length;
+    renderAccounts(allAccounts);
+    // Logs
+    allLogs=d.logs||[];
+    renderLogs(allLogs);
+    // Update detail if selected
+    if(selectedUid){
+      const acc=allAccounts.find(a=>a.uid===selectedUid||a.auth_uid===selectedUid);
+      if(acc) showDetail(acc);
+    }
+  }catch(e){}
+}
+
+function renderAccounts(accs){
+  const wrap=document.getElementById('acc-list');
+  if(!accs.length){wrap.innerHTML='<div style="text-align:center;color:var(--muted);font-size:11px;padding:12px">No accounts</div>';return;}
+  wrap.innerHTML=accs.map(a=>{
+    const st=String(a.status||'OFFLINE').toUpperCase();
+    const isMatch=st.includes('MATCH')||st.includes('SEARCHING');
+    const isOn=!a.is_paused&&(st.includes('ONLINE')||st.includes('CONNECT')||isMatch);
+    const sc=isMatch?'match':isOn?'on':a.is_paused?'paused':'off';
+    const sb=isMatch?'match':isOn?'on':a.is_paused?'paused':'off';
+    const sl=isMatch?'IN MATCH':isOn?'ONLINE':a.is_paused?'PAUSED':'OFFLINE';
+    return`<div class="acc-item${selectedUid===a.uid?' sel':''}" onclick="showDetail(${JSON.stringify(a).replace(/</g,'&lt;')})">
+      <div class="acc-row1">
+        <div class="acc-dot ${sc}"></div>
+        <div class="acc-name">${esc(a.nickname||a.uid)}</div>
+        <span class="acc-status-badge ${sb}">${sl}</span>
+      </div>
+      <div class="acc-row2">
+        <span>${a.uid||'—'}</span>
+        <b>${a.matches||0} PK</b>
+        <b style="color:var(--gold)">${a.gained_exp||0} EXP</b>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function showDetail(acc){
+  selectedUid=acc.uid;
+  const st=String(acc.status||'OFFLINE').toUpperCase();
+  const isMatch=st.includes('MATCH')||st.includes('SEARCHING');
+  const isOn=!acc.is_paused&&(st.includes('ONLINE')||st.includes('CONNECT')||isMatch);
+  const sc=isMatch?'match':isOn?'on':acc.is_paused?'paused':'off';
+  document.getElementById('detail-content').innerHTML=`
+    <div class="detail-sec">
+      <h3>Account Info</h3>
+      <div class="row-kv"><span class="k">Nickname</span><span class="v gold">${esc(acc.nickname||'—')}</span></div>
+      <div class="row-kv"><span class="k">UID</span><span class="v">${esc(acc.uid||'—')}</span></div>
+      <div class="row-kv"><span class="k">Status</span><span class="v ${sc}">${esc(st)}</span></div>
+      <div class="row-kv"><span class="k">Region</span><span class="v">${esc(acc.region||'BD')}</span></div>
+      <div class="row-kv"><span class="k">Level</span><span class="v">${acc.level||1}</span></div>
+    </div>
+    <div class="detail-sec">
+      <h3>Performance</h3>
+      <div class="row-kv"><span class="k">Matches Played</span><span class="v green">${acc.matches||0}</span></div>
+      <div class="row-kv"><span class="k">Active Matches</span><span class="v cyan">${acc.active_matches||0}</span></div>
+      <div class="row-kv"><span class="k">EXP Gained</span><span class="v gold">${acc.gained_exp||0}</span></div>
+      <div class="row-kv"><span class="k">Last Match</span><span class="v">${esc(acc.last_match_time||'—')}</span></div>
+    </div>
+    <div class="detail-sec">
+      <h3>Actions</h3>
+      <div class="action-row">
+        <button class="act-btn" onclick="pauseAcc('${acc.uid}')"><i class="fa-solid fa-pause"></i> ${acc.is_paused?'Resume':'Pause'}</button>
+        <button class="act-btn" onclick="restartAcc('${acc.uid}')"><i class="fa-solid fa-rotate-right"></i> Restart</button>
+        <button class="act-btn danger" onclick="deleteAcc('${acc.uid}','${acc.auth_uid||acc.uid}')"><i class="fa-solid fa-trash"></i> Delete</button>
+        <button class="act-btn primary" onclick="refresh()"><i class="fa-solid fa-sync"></i> Refresh</button>
+      </div>
+    </div>
+  `;
+}
+
+function renderLogs(logs){
+  const stream=document.getElementById('log-stream');
+  const filtered=filter==='all'?logs:logs.filter(l=>l.level===filter);
+  document.getElementById('log-count').textContent=filtered.length+' entries';
+  if(!filtered.length){stream.innerHTML='<div style="text-align:center;color:var(--muted);padding:30px;font-size:12px">No logs matching filter</div>';return;}
+  const recent=filtered.slice(-120).reverse();
+  const wasAtBottom=stream.scrollTop+stream.clientHeight>=stream.scrollHeight-30;
+  stream.innerHTML=recent.map(l=>`<div class="log-entry ${l.level||'info'}">
+    <span class="le-time">${l.time||'—'}</span>
+    <span class="le-lvl ${l.level||'info'}">${(l.level||'info').toUpperCase()}</span>
+    <span class="le-msg">${esc(l.message||'')}</span>
+  </div>`).join('');
+  if(wasAtBottom) stream.scrollTop=0;
+}
+
+function setFilter(f,btn){
+  filter=f;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderLogs(allLogs);
+}
+
+async function pauseAcc(uid){
+  await fetch('/api/account/pause',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({uid})});
+  refresh();
+}
+async function restartAcc(uid){
+  await fetch('/api/account/restart',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({uid})});
+  refresh();
+}
+async function deleteAcc(uid,auth_uid){
+  if(!confirm('Delete account?')) return;
+  await fetch('/api/account/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({uid,auth_uid})});
+  selectedUid=null;
+  document.getElementById('detail-content').innerHTML='<div class="empty-detail" style="margin-top:40px"><i class="fa-solid fa-robot"></i><p>Select an account</p></div>';
+  refresh();
+}
+async function clearLogs(){
+  await fetch('/api/logs/clear',{method:'POST'});
+  allLogs=[];renderLogs([]);
+}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+
+refresh();setInterval(refresh,3000);
+</script>
+</body>
+</html>
