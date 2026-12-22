@@ -6,6 +6,9 @@ import tempfile
 import unittest
 from unittest.mock import AsyncMock, patch
 
+from Crypto.Cipher import AES
+from Crypto.Util.Padding import unpad
+
 import app
 import guest_generator
 from guest_generator import AccountGenerator, GarenaClient, _save_account_record
@@ -72,13 +75,19 @@ class GeneratorTests(unittest.TestCase):
     def test_release_version_is_passed_to_registration_and_token_grant(self):
         registration_session = _Session(200, {"data": {"uid": 123}})
         client = GarenaClient(registration_session)
-        self.assertEqual(client.register_account("pw", "", "1.132.21", release_version="OB56"), 123)
-        self.assertEqual(registration_session.calls[0][1]["headers"]["ReleaseVersion"], "OB56")
+        with patch("guest_generator.time.time", return_value=1797936375):
+            self.assertEqual(client.register_account("pw", "", guest_generator.Config.GAME_VERSION, release_version="OB56"), 123)
+        registration_headers = registration_session.calls[0][1]["headers"]
+        self.assertEqual(registration_headers["ReleaseVersion"], "OB56")
+        self.assertEqual(registration_headers["X-GA-SV"], "1797936375")
 
         token_session = _Session(200, {"data": {"open_id": "open", "access_token": "token"}})
         token_client = GarenaClient(token_session)
-        self.assertEqual(token_client.grant_token(123, "pw", "", "1.132.21", release_version="OB56")["open_id"], "open")
-        self.assertEqual(token_session.calls[0][1]["headers"]["ReleaseVersion"], "OB56")
+        with patch("guest_generator.time.time", return_value=1797936375):
+            self.assertEqual(token_client.grant_token(123, "pw", "", guest_generator.Config.GAME_VERSION, release_version="OB56")["open_id"], "open")
+        token_headers = token_session.calls[0][1]["headers"]
+        self.assertEqual(token_headers["ReleaseVersion"], "OB56")
+        self.assertEqual(token_headers["X-GA-SV"], "1797936375")
 
     def test_version_config_uses_current_remote_release_and_urls(self):
         guest_generator._VERSION_CONFIG_CACHE.clear()
@@ -90,9 +99,65 @@ class GeneratorTests(unittest.TestCase):
         })
         try:
             result = guest_generator.fetch_version_config("BD", session)
+            requested_url = session.calls[0][0][0]
         finally:
             guest_generator._VERSION_CONFIG_CACHE.clear()
-        self.assertEqual(result, ("OB56", "1.50.1", "https://login.example.test/", "https://connect.example.test", "1.132.21"))
+        self.assertIn("version=1.135.1", requested_url)
+        self.assertEqual(result, ("OB56", "1.50.1", "https://login.example.test/", "https://connect.example.test", "1.135.1"))
+
+    def test_version_config_missing_remote_version_uses_current_remote_fallback(self):
+        guest_generator._VERSION_CONFIG_CACHE.clear()
+        try:
+            result = guest_generator.fetch_version_config("BD", _Session(200, {"code": 2, "latest_release_version": "OB56"}))
+        finally:
+            guest_generator._VERSION_CONFIG_CACHE.clear()
+        self.assertEqual(result[0], "OB56")
+        self.assertEqual(result[1], "1.135.6")
+        self.assertEqual(result[4], "1.135.1")
+
+    def test_app_version_config_uses_current_query_and_tls_validation(self):
+        calls = {}
+        response = _Response(200, {
+            "latest_release_version": "OB56",
+            "remote_version": "1.135.6",
+            "server_url": "https://login.example.test/",
+        })
+
+        class _AsyncClient:
+            def __init__(self, **kwargs):
+                calls["client_kwargs"] = kwargs
+
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, exc_type, exc, tb):
+                return False
+
+            async def get(self, url):
+                calls["url"] = url
+                return response
+
+        app._VER_CACHE = None
+        app._VER_CACHE_TIME = 0.0
+        try:
+            with patch.object(app.httpx, "AsyncClient", _AsyncClient):
+                result = asyncio.run(app._get_version_config_cached())
+        finally:
+            app._VER_CACHE = None
+            app._VER_CACHE_TIME = 0.0
+        self.assertIn("version=1.135.1", calls["url"])
+        self.assertTrue(calls["client_kwargs"]["verify"])
+        self.assertEqual(result, ("OB56", "1.135.6", "https://login.example.test/"))
+
+    def test_login_payload_uses_current_client_build_code_and_remote_game_version(self):
+        login_payload, _ = guest_generator.build_login_and_data_payloads(
+            "access-token", "open-id", 4, guest_generator.Config.REMOTE_VERSION, region="BD",
+            client_ip="103.145.210.140", device_id="Google|unit-test"
+        )
+        plaintext = unpad(AES.new(guest_generator.Config.AES_KEY, AES.MODE_CBC, guest_generator.Config.AES_IV).decrypt(login_payload), AES.block_size)
+        fields = guest_generator.decode_protobuf_dict(plaintext)
+        self.assertEqual(fields["7"]["data"], guest_generator.Config.REMOTE_VERSION)
+        self.assertEqual(fields["83"]["data"], "2019121489")
 
     def test_account_file_is_atomic_private_and_deduplicated(self):
         with tempfile.TemporaryDirectory() as directory:

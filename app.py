@@ -3137,7 +3137,7 @@ def _RG_br_prefix(region="BD") -> str:
     return "0515"
 
 
-def RG_create_team(key: bytes, iv: bytes, game_version="1.132.21", region="BD") -> bytes:
+def RG_create_team(key: bytes, iv: bytes, game_version=GuestGeneratorConfig.REMOTE_VERSION, region="BD") -> bytes:
     """Create a BR Ranked squad room."""
     reg = str(region or "BD").upper()
     fields = {
@@ -3154,7 +3154,7 @@ def RG_create_team(key: bytes, iv: bytes, game_version="1.132.21", region="BD") 
                 3: bytes.fromhex(_BRR_14_3),
                 4: "vYY]", 6: 12,
                 7: bytes.fromhex(_BRR_14_7),
-                8: str(game_version or "1.132.21"), 9: 6, 10: 1,
+                8: str(game_version or GuestGeneratorConfig.REMOTE_VERSION), 9: 6, 10: 1,
                 11: b"\x03" + _BRR_14_11.encode(),
             },
             19: 329, 21: bytes.fromhex("374f521955"),
@@ -3165,7 +3165,7 @@ def RG_create_team(key: bytes, iv: bytes, game_version="1.132.21", region="BD") 
     return create_packet(create_proto(fields).hex(), _RG_br_prefix(reg), key, iv)
 
 
-def RG_join_match(account_id: int, group_id: str, key: bytes, iv: bytes, region="BD", game_version="1.132.21") -> bytes:
+def RG_join_match(account_id: int, group_id: str, key: bytes, iv: bytes, region="BD", game_version=GuestGeneratorConfig.REMOTE_VERSION) -> bytes:
     """BR Ranked - join match room packet."""
     reg = str(region or "BD").upper()
     fields = {
@@ -3293,7 +3293,7 @@ async def join_clan(jwt_token: str, clan_id: str) -> Tuple[bool, str]:
             "Authorization": f"Bearer {jwt_token}",
             "X-Unity-Version": "2018.4.12f1",
             "X-GA": "v1 1",
-            "ReleaseVersion": "OB55",
+            "ReleaseVersion": GuestGeneratorConfig.RELEASE_VER,
             "Content-Type": "application/octet-stream",
             "User-Agent": "Dalvik/2.1.0 (Linux; U; Android 11; SM-A305F)",
             "Connection": "Keep-Alive",
@@ -3394,7 +3394,7 @@ async def build_hello_packet(text: str, key: bytes, match_code: Any) -> str:
 
 async def build_match_startup_packets(token: str, udp_key: str, match_code: Any, account_id: Any,
                                       block_val: Any, server_ip="", region="BD",
-                                      client_version="1.132.21", access_token="") -> Tuple[str, str]:
+                                      client_version=GuestGeneratorConfig.REMOTE_VERSION, access_token="") -> Tuple[str, str]:
     token = token.strip()
     key_bytes = bytes.fromhex(udp_key)
     code_digits = [int(ch) for ch in str(match_code).strip() if ch.isdigit()] or [3, 0, 1, 4, 2]
@@ -3414,7 +3414,8 @@ async def build_match_startup_packets(token: str, udp_key: str, match_code: Any,
     mid = bytes.fromhex("0000000001000102030101") + await has_ssan_zig(len(reg)) + reg.encode()
     mid += bytes.fromhex("0001030001000004")
     mid += await has_ssan_zig(len(client_version)) + client_version.encode()
-    mid += await has_ssan_zig(len("2019121229")) + b"2019121229"
+    version_code = GuestGeneratorConfig.GAME_VERSION_CODE.encode()
+    mid += await has_ssan_zig(len(version_code)) + version_code
     mid += csoversea_block
     clean_ip = server_ip.split(":")[0] if server_ip else "0.0.0.0"
     mid += await has_ssan_zig(len(clean_ip)) + clean_ip.encode()
@@ -3561,23 +3562,23 @@ async def _get_version_config_cached() -> Tuple[str, str, str]:
     if _VER_CACHE and (time.time() - _VER_CACHE_TIME) < 7200.0:
         return _VER_CACHE
     try:
-        async with httpx.AsyncClient(timeout=8.0, verify=False) as cli:
+        async with httpx.AsyncClient(timeout=8.0, verify=True) as cli:
             r = await cli.get(
                 "https://version.ggwhitehawk.com/live/ver.php"
-                "?version=1.132.21&lang=hi&device=android&channel=android"
+                f"?version={GuestGeneratorConfig.GAME_VERSION}&lang=bn&device=android&channel=android"
                 "&appstore=googleplay&region=BD&whitelist_version=1.3.0&whitelist_sp_version=1.0.0"
             )
             if r.status_code == 200:
                 d = r.json()
-                rel = d.get("latest_release_version") or "OB55"
-                cv = d.get("remote_version") or "1.132.21"
+                rel = d.get("latest_release_version") or GuestGeneratorConfig.RELEASE_VER
+                cv = d.get("remote_version") or GuestGeneratorConfig.REMOTE_VERSION
                 su = d.get("server_url") or "https://loginbp.ppmainecoonghj.com/"
                 _VER_CACHE = (rel, cv, su)
                 _VER_CACHE_TIME = time.time()
                 return _VER_CACHE
     except Exception:
         pass
-    return ("OB55", "1.132.21", "https://loginbp.ppmainecoonghj.com/")
+    return (GuestGeneratorConfig.RELEASE_VER, GuestGeneratorConfig.REMOTE_VERSION, "https://loginbp.ppmainecoonghj.com/")
 
 
 def _extract_raw_key_iv(resp_bytes: bytes, offset: int = 0) -> Tuple[bytes, bytes]:
@@ -3965,7 +3966,8 @@ async def run_account_worker(account_data: dict, auth_uid: str, region_override:
             await asyncio.sleep(TEAM_READY_DELAY)
 
             # Send MSG BR Ranked Create Team Packet
-            pkt = RG_create_team(key, iv, region=region)
+            _, team_client_version, _ = await _get_version_config_cached()
+            pkt = RG_create_team(key, iv, region=region, game_version=team_client_version)
             if not writer.is_closing():
                 writer.write(pkt)
                 await writer.drain()
@@ -4138,6 +4140,7 @@ async def run_account_worker(account_data: dict, auth_uid: str, region_override:
                     block_val = r5.get("1", {}).get("data") or 0
 
                     if server_ip_port and udp_key and token:
+                        _, current_client_version, _ = await _get_version_config_cached()
                         thunder, sharma = await build_match_startup_packets(
                             token=token,
                             udp_key=udp_key,
@@ -4146,7 +4149,7 @@ async def run_account_worker(account_data: dict, auth_uid: str, region_override:
                             block_val=block_val,
                             server_ip=server_ip_port,
                             region=region,
-                            client_version="1.132.21",
+                            client_version=current_client_version,
                         )
 
                         match_index = await _inc_match(uid_str)
@@ -4161,7 +4164,7 @@ async def run_account_worker(account_data: dict, auth_uid: str, region_override:
                             match_code=match_code,
                             account_id=account_id,
                             player_region=region,
-                            client_version="1.132.21",
+                            client_version=current_client_version,
                             key=key,
                             iv=iv,
                             match_index=match_index,
@@ -4294,6 +4297,7 @@ async def create_four_accounts(region: str, clan_id: str, count: int = 4, passwo
             bot_state.create_meta["active"] = False
             return []
 
+        current_release_version, current_client_version, _ = await _get_version_config_cached()
         bot_state.create_meta["done"] = len(accounts)
         bot_state.create_meta["step"] = 3
         bot_state.create_meta["stage_text"] = f"Preparing group for clan {clan_id}..."
@@ -4357,8 +4361,8 @@ async def create_four_accounts(region: str, clan_id: str, count: int = 4, passwo
                 "auth_type": "guest",
                 "auth_uid": uid_s,
                 "auth_password": str(a["password"]),
-                "release_version": "OB55",
-                "client_version": "1.132.21",
+                "release_version": current_release_version,
+                "client_version": current_client_version,
                 "aes_ak": ak_val,
                 "iv_i": iv_val,
                 "server_time": st_val,
@@ -4445,7 +4449,7 @@ async def serve_admin(request):
 
 
 async def api_ping(request):
-    return aiohttp.web.json_response({"pong": True, "app": "MSG", "version": "OB55"})
+    return aiohttp.web.json_response({"pong": True, "app": "MSG", "version": GuestGeneratorConfig.RELEASE_VER})
 
 
 async def api_stats(request):
@@ -5136,7 +5140,7 @@ async def fetch_clan_info_live(clan_id: str, region: str = "BD", force: bool = F
                 "Content-Type": "application/x-www-form-urlencoded",
                 "X-GA": "v1 1",
                 "X-GA-SV": str(int(now)),
-                "ReleaseVersion": "OB55",
+                "ReleaseVersion": GuestGeneratorConfig.RELEASE_VER,
                 "X-Unity-Version": "2018.4.12f1",
                 "Host": base_url.replace("https://", "").replace("http://", "").split("/")[0],
             }
@@ -5514,8 +5518,8 @@ async def main():
                         "auth_type": "guest",
                         "auth_uid": uid,
                         "auth_password": pwd,
-                        "release_version": "OB55",
-                        "client_version": "1.132.21",
+                        "release_version": GuestGeneratorConfig.RELEASE_VER,
+                        "client_version": GuestGeneratorConfig.REMOTE_VERSION,
                         "aes_ak": ak_val,
                         "iv_i": iv_val,
                         "server_time": st_val,

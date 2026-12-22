@@ -43,9 +43,10 @@ class Config:
     CLIENT_SECRET = "2ee44819e9b4598845141067b281621874d0d5d7af9d8f7e00c1e54715b7d1e3"
     APP_ID = 100067
     RELEASE_VER = "OB56"
-    GAME_VERSION = "1.132.21"
-    GAME_VERSION_CODE = "2019121229"
-    GA_SV = "1794926872"
+    GAME_VERSION = "1.135.1"
+    REMOTE_VERSION = "1.135.6"
+    # The 1.135.1 release has multiple published build codes; override if the installed variant differs.
+    GAME_VERSION_CODE = os.environ.get("MSG_FREEFIRE_GAME_VERSION_CODE", "2019121489")
     UNITY_VERSION = "2018.4.12f1"
 
     URL_GUEST_REGISTER = "https://100067.connect.garena.com/api/v2/oauth/guest:register"
@@ -96,11 +97,11 @@ DEVICES = [
 ]
 
 USER_AGENTS = [
-    "GarenaMSDK/4.0.44(Redmi Note 12 Pro;Android 13;bn;BD;app 1.132.21 2019121229;)",
-    "GarenaMSDK/4.0.44(Samsung SM-M135F;Android 13;bn;BD;app 1.132.21 2019121229;)",
-    "GarenaMSDK/4.0.44(Realme RMX3630;Android 12;bn;BD;app 1.132.21 2019121229;)",
-    "GarenaMSDK/4.0.44(Vivo V2149;Android 13;en;BD;app 1.132.21 2019121229;)",
-    "GarenaMSDK/4.0.44(OnePlus CPH2411;Android 13;en;BD;app 1.132.21 2019121229;)",
+    f"GarenaMSDK/4.0.44(Redmi Note 12 Pro;Android 13;bn;BD;app {Config.GAME_VERSION} {Config.GAME_VERSION_CODE};)",
+    f"GarenaMSDK/4.0.44(Samsung SM-M135F;Android 13;bn;BD;app {Config.GAME_VERSION} {Config.GAME_VERSION_CODE};)",
+    f"GarenaMSDK/4.0.44(Realme RMX3630;Android 12;bn;BD;app {Config.GAME_VERSION} {Config.GAME_VERSION_CODE};)",
+    f"GarenaMSDK/4.0.44(Vivo V2149;Android 13;en;BD;app {Config.GAME_VERSION} {Config.GAME_VERSION_CODE};)",
+    f"GarenaMSDK/4.0.44(OnePlus CPH2411;Android 13;en;BD;app {Config.GAME_VERSION} {Config.GAME_VERSION_CODE};)",
 ]
 
 FIELD_22 = bytes.fromhex(
@@ -260,7 +261,7 @@ def fetch_version_config(region: str = "BD", session: Optional[requests.Session]
     if reg in _VERSION_CONFIG_CACHE:
         return _VERSION_CONFIG_CACHE[reg]
 
-    app_version = "1.132.21"
+    app_version = Config.GAME_VERSION
     lang = Config.REGION_LANG.get(reg, "en")
     url = (
         f"https://version.ggwhitehawk.com/live/ver.php?version={app_version}"
@@ -268,13 +269,13 @@ def fetch_version_config(region: str = "BD", session: Optional[requests.Session]
         f"&region={reg}&whitelist_version=1.3.0&whitelist_sp_version=1.0.0"
     )
     s = session or requests.Session()
-    res = (Config.RELEASE_VER, Config.GAME_VERSION, "https://loginbp.ppmainecoonghj.com/", "https://ffmconnect.ppmainecoonghj.com", app_version)
+    res = (Config.RELEASE_VER, Config.REMOTE_VERSION, "https://loginbp.ppmainecoonghj.com/", "https://ffmconnect.ppmainecoonghj.com", app_version)
     try:
         r = s.get(url, timeout=5, verify=True)
         if r.status_code == 200:
             j = r.json()
             server_url = j.get("server_url") or "https://loginbp.ppmainecoonghj.com/"
-            remote_version = j.get("remote_version") or "1.132.21"
+            remote_version = j.get("remote_version") or Config.REMOTE_VERSION
             latest_release = j.get("latest_release_version") or Config.RELEASE_VER
             gops = [u.strip() for u in j.get("gop_url", "").split(";") if u.strip()]
             gop_1 = gops[0] if gops else "https://ffmconnect.ppmainecoonghj.com"
@@ -368,7 +369,7 @@ def build_login_and_data_payloads(
         78:  3,
         79:  2,
         81:  "64",
-        83:  "2019121229",
+        83:  Config.GAME_VERSION_CODE,
         85:  3,
         86:  "OpenGLES2",
         87:  8191,
@@ -407,7 +408,7 @@ class GarenaClient:
             "Accept": "application/json",
             "Content-Type": "application/json",
             "User-Agent": random.choice(USER_AGENTS),
-            "X-GA-SV": Config.GA_SV,
+            "X-GA-SV": str(int(time.time())),
             "ReleaseVersion": release_version or Config.RELEASE_VER,
         }
         body = {
@@ -442,7 +443,7 @@ class GarenaClient:
             "Accept": "application/json",
             "Content-Type": "application/json",
             "User-Agent": random.choice(USER_AGENTS),
-            "X-GA-SV": Config.GA_SV,
+            "X-GA-SV": str(int(time.time())),
             "ReleaseVersion": release_version or Config.RELEASE_VER,
         }
         body = {
@@ -689,7 +690,7 @@ class AccountGenerator:
     ) -> Optional[Dict[str, Any]]:
         """
         Creates one Free Fire Guest account.
-        Defaults to Active mode (active_mode=True) for full OB55 in-game initialization.
+        Defaults to Active mode (active_mode=True) for full OB56 in-game initialization.
         """
         region = str(region or "BD").strip().upper()
         if region not in Config.REGION_LANG:
